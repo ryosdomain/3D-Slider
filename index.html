@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>3D Slider</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap" rel="stylesheet">
 
     <style>
         :root {
@@ -17,6 +20,11 @@
             --crimson: 232, 52, 78;    /* hair strands */
             --copper: 199, 123, 62;    /* earpiece ring */
             --steel: 143, 166, 184;    /* headband metal */
+
+            /* responsive sizing: everything else is calculated from --card-w */
+            --card-w: clamp(90px, min(14vw, 24vh), 200px);
+            --card-h: calc(var(--card-w) * 1.25);
+            --radius: calc(var(--card-w) * 2.5);
         }
 
         body {
@@ -27,8 +35,23 @@
         .banner {
             width: 100%;
             height: 100vh;
+            height: 100dvh;          /* accounts for the mobile address bar */
             overflow: hidden;
             position: relative;
+            cursor: grab;
+            touch-action: none;      /* lets us drag with a finger without the page scrolling */
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .banner.dragging,
+        .banner.dragging * {
+            cursor: grabbing;
+        }
+
+        .banner img {
+            -webkit-user-drag: none;
+            user-drag: none;
         }
 
         /* cyan glow on top, crimson glow bottom right, dark vignette */
@@ -75,11 +98,11 @@
         */
         .stage {
             position: absolute;
-            width: 200px;
-            height: 250px;
-            top: calc(50% - 250px);
-            left: calc(50% - 100px);
-            perspective: 1000px;
+            width: var(--card-w);
+            height: var(--card-h);
+            top: calc(50% - var(--card-h));
+            left: calc(50% - var(--card-w) / 2);
+            perspective: calc(var(--radius) * 2);
             transform-style: preserve-3d;
             z-index: 1;
         }
@@ -88,9 +111,9 @@
         .hero {
             position: absolute;
             left: 50%;
-            top: 120%;
-            width: 90vh;
-            transform: translate(-50%, -50%);
+            top: 100%;
+            width: min(90vh, 120vw);      /* 120vw stops it overflowing on tall phone screens */
+            transform: translate(-50%, -45%);
             pointer-events: none;
             filter: drop-shadow(0 0 30px rgba(var(--cyan), 0.35));
         }
@@ -101,7 +124,6 @@
             inset: 0;
             transform-style: preserve-3d;
             transform: rotateX(-12deg);
-            transform: translateY(-200px);
             animation: autoRun 20s linear infinite;
             transition: 2s;
         }
@@ -110,18 +132,30 @@
             border: 1px solid rgba(var(--steel), 0.5);
             outline: 1px solid rgba(var(--copper), 0.55);
             outline-offset: 1px;
+            transition: box-shadow 0.3s;
             box-shadow:
                 0 0 6px 2px rgba(var(--cyan), 0.8),
                 0 0 20px 4px rgba(var(--crimson), 0.25);
             position: absolute;
             inset: 0;
-            transform: rotateY(calc((var(--position) - 1) * (360 / var(--quantity)) * 1deg)) translateZ(500px);
+            transform: rotateY(calc((var(--position) - 1) * (360 / var(--quantity)) * 1deg)) translateZ(var(--radius));
+        }
+
+        /* invisible strip under each card: when the card floats up on hover,
+           your mouse stays over it, so the hover doesn't flicker on the bottom edge */
+        .item::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 100%;
+            height: 16px;
         }
 
         .item:hover {
             translate: 0px -10px 0px;
-            transition: 2s;
-            animation: float 4s infinite ease-in-out;
+            transition: 1s;
+            animation: float 1s ease-in-out;
             box-shadow:
                 0 0 8px 3px rgba(var(--crimson), 0.9),
                 0 0 24px 6px rgba(var(--crimson), 0.35);
@@ -143,12 +177,8 @@
                 translate: 0px 0px 0px;
             }
 
-            50% {
-                translate: 0px -10px 0px;
-            }
-
             100% {
-                translate: 0px 0px 0px;
+                translate: 0px -10px 0px;
             }
         }
 
@@ -160,6 +190,133 @@
 
             to {
                 transform: rotateX(-12deg) rotateY(calc((var(--angle) + 360) * 1deg));
+            }
+        }
+
+        /* ---------- corner text ---------- */
+        .corner {
+            position: absolute;
+            z-index: 2;
+            max-width: 300px;
+            padding: 28px 36px;
+            color: rgba(var(--steel), 0.85);
+            font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+            font-size: 13px;
+            line-height: 1.6;
+            pointer-events: none;
+        }
+
+        .corner h2 {
+            margin: 0 0 8px;
+            color: #fff;
+            font-family: "Bebas Neue", sans-serif;
+            font-weight: 400;
+            font-size: 38px;
+            line-height: 1;
+            letter-spacing: 0.04em;
+        }
+
+        .corner p {
+            margin: 0;
+        }
+
+        .corner.tl {
+            top: 0;
+            left: 0;
+            border-left: 2px solid rgb(var(--cyan));
+            margin: 28px 0 0 36px;
+            padding: 0 0 0 16px;
+        }
+
+        .corner.tr {
+            top: 0;
+            right: 0;
+            text-align: right;
+            border-right: 2px solid rgb(var(--crimson));
+            margin: 28px 36px 0 0;
+            padding: 0 16px 0 0;
+        }
+
+        .corner.bl {
+            bottom: 0;
+            left: 0;
+        }
+
+        .corner.br {
+            bottom: 0;
+            right: 0;
+            text-align: right;
+        }
+
+        .credit {
+            color: #fff;
+            font-family: "Bebas Neue", sans-serif;
+            font-size: 26px;
+            letter-spacing: 0.06em;
+            line-height: 1.1;
+        }
+
+        .muted {
+            color: rgba(var(--steel), 0.6);
+            font-size: 12px;
+        }
+
+        @media (max-width: 800px) {
+
+            .corner.tl p,
+            .corner.tr p,
+            .corner.bl .muted {
+                display: none;
+            }
+
+            .corner h2 {
+                font-size: 26px;
+            }
+        }
+
+        /* phones */
+        @media (max-width: 600px) {
+            :root {
+                --card-w: clamp(100px, 28vw, 130px);
+            }
+
+            /* sit the character on the bottom edge so there's no empty strip under her.
+               50dvh + card height = the bottom of the screen, measured from the stage's top */
+            .hero {
+                top: calc(50vh + var(--card-h));
+                top: calc(50dvh + var(--card-h));
+                transform: translate(-50%, -100%);
+            }
+
+            .corner.tl {
+                margin: 16px 0 0 16px;
+                padding-left: 12px;
+            }
+
+            .corner.tr {
+                margin: 16px 16px 0 0;
+                padding-right: 12px;
+            }
+
+            /* stack the two bottom texts on the left so they never collide */
+            .corner.bl {
+                bottom: 30px;
+                padding: 0 16px;
+            }
+
+            .corner.br {
+                right: auto;
+                left: 0;
+                text-align: left;
+                padding: 0 16px 10px;
+            }
+
+            .credit {
+                font-size: 20px;
+            }
+
+            .muted {
+                font-size: 11px;
             }
         }
 
@@ -178,7 +335,7 @@
     <div class="banner">
         <div class="stage">
 
-            <img class="hero" src="Cards/hero3.png" alt="">
+            <img class="hero" src="Cards/hero.png" alt="">
 
             <div class="slider" style="--quantity: 10;">
                 <div class="item" style="--position: 1"><img src="Cards/1.png" alt=""></div>
@@ -194,6 +351,32 @@
             </div>
 
         </div>
+
+        <!-- top left: what this is -->
+        <div class="corner tl">
+            <h2>Card Orbit</h2>
+            <p>Ten cards circle one character on a CSS 3D ring. The colors come from her art: cyan from the eye,
+                crimson from the hair, copper from the earpiece.</p>
+        </div>
+
+        <!-- top right: how to use it -->
+        <div class="corner tr">
+            <h2>How it works</h2>
+            <p>Drag to spin the ring and let go to coast. Hover a card to freeze it, click one to bring it to the front. Move away and it keeps spinning from
+                where you stopped.</p>
+        </div>
+
+        <!-- bottom left: credit -->
+        <div class="corner bl">
+            <div class="credit">Created by Ryo Dev</div>
+            <div class="muted">Pure HTML, CSS and a little JavaScript. No libraries.</div>
+        </div>
+
+        <!-- bottom right: copyright -->
+        <div class="corner br">
+            <div class="muted">&copy; 2026 Ryo's Domain. All rights reserved.</div>
+        </div>
+
     </div>
 
     <script>
@@ -216,15 +399,28 @@
         }
 
         function rotateTo(position) {
-            angle = -(position - 1) * (360 / quantity);
+            const target = -(position - 1) * (360 / quantity);
+            const current = getCurrentAngle();
+            // shortest way round, so a dragged ring never does extra full turns
+            const delta = (((target - current + 540) % 360) + 360) % 360 - 180;
+            angle = current + delta;
             slider.style.transform = `rotateX(${xAngle}deg) rotateY(${angle}deg)`;
         }
 
         items.forEach(item => {
             item.addEventListener('click', () => {
+                if (suppressClick) return;     // this click was the end of a drag
                 clickSound.currentTime = 0;
                 clickSound.play();
                 clickSound = new Audio("audio/click4.mp3");
+                freeze();                      // stop at the real angle first
+                locked = true;                 // stay put while the 2s spin finishes
+                clearTimeout(resumeTimer);
+                clearTimeout(unlockTimer);
+                unlockTimer = setTimeout(() => {
+                    locked = false;
+                    if (!hovering) resume();   // after 2s, spin again unless the mouse is on a card
+                }, 2000);
                 slider.style.animation = 'none';
                 const position = parseInt(item.style.getPropertyValue('--position'));
                 rotateTo(position);
@@ -232,19 +428,180 @@
             });
         });
 
-        banner.addEventListener('mouseenter', () => {
+        let paused = false;
+        let locked = false;      // true while the 2s click-spin is finishing
+        let hovering = false;    // true while the mouse is on a card
+        let unlockTimer;
+
+        // stop the ring exactly where it is
+        function freeze() {
+            if (paused) return;
+            paused = true;
             angle = getCurrentAngle();          // where it is right now
+            slider.style.transition = 'none';   // freeze instantly, no 2s gliding
             slider.style.animation = 'none';    // stop the auto-run
             slider.style.transform =
                 `rotateX(${xAngle}deg) rotateY(${angle}deg)`; // freeze here
-        });
+            void slider.offsetWidth;            // apply it right now
+            slider.style.transition = '';       // bring the 2s transition back for click-to-front
+        }
 
-        banner.addEventListener('mouseleave', () => {
+        // start spinning again from wherever the ring is now
+        function resume() {
+            if (!paused || dragging || coasting) return;
+            paused = false;
+            angle = getCurrentAngle();                 // read the real angle (also right after a click spin)
             root.style.setProperty('--angle', angle);  // animation starts from here
             slider.style.animation = 'none';
             void slider.offsetWidth;                   // force reflow so it restarts
             slider.style.animation = 'autoRun 20s linear infinite';
+        }
+
+        // hovering a CARD pauses, leaving the card resumes
+        // small delay before resuming, so crossing the gap between two cards
+        // doesn't restart the spin for a split second
+        let resumeTimer;
+
+        items.forEach(item => {
+            item.addEventListener('mouseenter', () => {
+                if (lastPointerType === 'touch') return;   // touch has no real hover
+                hovering = true;
+                clearTimeout(resumeTimer);
+                freeze();
+            });
+            item.addEventListener('mouseleave', () => {
+                hovering = false;
+                scheduleResume(250);
+            });
         });
+
+        // touch screens have no "leave", so tapping empty space resumes
+        document.addEventListener('click', e => {
+            if (suppressClick) return;     // this click was the end of a drag
+            if (!e.target.closest('.item')) {
+                hovering = false;
+                if (!locked) resume();
+            }
+        });
+
+        // resume only if nothing else is holding the ring
+        function scheduleResume(ms) {
+            clearTimeout(resumeTimer);
+            resumeTimer = setTimeout(() => {
+                if (!locked && !hovering && !dragging && !coasting) resume();
+            }, ms);
+        }
+
+        /* ---------- drag to spin ---------- */
+        const SENSITIVITY = 0.35;        // mouse: degrees of rotation per pixel dragged
+        const TOUCH_SENSITIVITY = 0.18;  // finger: lower, so small swipes don't spin the ring too far
+        const DRAG_THRESHOLD = 6;        // mouse: pixels before a press counts as a drag (so clicks still work)
+        const TOUCH_DRAG_THRESHOLD = 10; // finger: a bit bigger, since taps wobble more
+        const FRICTION = 0.95;       // closer to 1 = the ring coasts longer after you let go
+
+        let dragging = false;
+        let coasting = false;
+        let suppressClick = false;
+        let pointerId = null;
+        let lastPointerType = 'mouse';
+        let downX = 0, lastX = 0, lastT = 0, velocity = 0, rafId;
+
+        function applyAngle() {
+            slider.style.transform = `rotateX(${xAngle}deg) rotateY(${angle}deg)`;
+        }
+
+        banner.addEventListener('dragstart', e => e.preventDefault());
+
+        banner.addEventListener('pointerdown', e => {
+            if (e.button !== 0) return;
+            pointerId = e.pointerId;
+            downX = e.clientX;
+            suppressClick = false;
+            if (coasting) {                  // touching a coasting ring stops it
+                cancelAnimationFrame(rafId);
+                coasting = false;
+                slider.style.transition = '';
+                velocity = 0;
+            }
+        });
+
+        function beginDrag() {
+            dragging = true;
+            clearTimeout(resumeTimer);
+            clearTimeout(unlockTimer);
+            locked = false;                  // dragging overrides the click-spin lock
+            freeze();                        // does nothing if already frozen
+            angle = getCurrentAngle();       // real angle, even mid click-spin
+            slider.style.transition = 'none';
+            applyAngle();
+            banner.classList.add('dragging');
+            try { banner.setPointerCapture(pointerId); } catch (err) { }
+            lastX = downX;
+            lastT = performance.now() - 16;
+            velocity = 0;
+        }
+
+        // remember if the last input was touch or mouse (touch has no real hover)
+        ['pointerdown', 'pointermove'].forEach(type =>
+            document.addEventListener(type, e => { lastPointerType = e.pointerType; }, true));
+
+        document.addEventListener('pointermove', e => {
+            if (e.pointerId !== pointerId) return;
+            const isTouch = e.pointerType === 'touch';
+            if (!dragging) {
+                if (Math.abs(e.clientX - downX) < (isTouch ? TOUCH_DRAG_THRESHOLD : DRAG_THRESHOLD)) return;
+                beginDrag();
+            }
+            const now = performance.now();
+            const dx = e.clientX - lastX;
+            const dt = Math.max(now - lastT, 1);
+            const sens = isTouch ? TOUCH_SENSITIVITY : SENSITIVITY;
+            angle += dx * sens;
+            velocity = 0.7 * velocity + 0.3 * (dx * sens / dt);   // degrees per ms, smoothed
+            lastX = e.clientX;
+            lastT = now;
+            applyAngle();
+        });
+
+        function endDrag(e) {
+            if (e.pointerId !== pointerId) return;
+            pointerId = null;
+            if (!dragging) {                 // it was a plain click or tap, not a drag
+                if (paused) scheduleResume(600);
+                return;
+            }
+            dragging = false;
+            suppressClick = true;
+            setTimeout(() => { suppressClick = false; }, 100);
+            banner.classList.remove('dragging');
+            try { banner.releasePointerCapture(e.pointerId); } catch (err) { }
+            if (performance.now() - lastT > 80) velocity = 0;   // held still before letting go
+            coast();
+        }
+
+        document.addEventListener('pointerup', endDrag);
+        document.addEventListener('pointercancel', endDrag);
+
+        // keep spinning after release, slowing down with friction
+        function coast() {
+            coasting = true;
+            let prev = performance.now();
+            function step(now) {
+                const dt = Math.min(now - prev, 32);
+                prev = now;
+                angle += velocity * dt;
+                velocity *= Math.pow(FRICTION, dt / 16.7);
+                applyAngle();
+                if (Math.abs(velocity) > 0.005) {
+                    rafId = requestAnimationFrame(step);
+                } else {
+                    coasting = false;
+                    slider.style.transition = '';
+                    scheduleResume(600);     // then go back to auto-spinning
+                }
+            }
+            rafId = requestAnimationFrame(step);
+        }
     </script>
 
 </body>
